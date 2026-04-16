@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ChaosIDE v6.6.6</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#0d0d0d;--bg2:#141414;--bg3:#1a1a1a;
+  --border:#2a2a2a;--green:#39ff14;--red:#ff3333;
+  --yellow:#ffcc00;--blue:#00aaff;--purple:#cc44ff;
+  --muted:#555;--text:#e0e0e0;
+  --mono:'JetBrains Mono',monospace;--display:'Bebas Neue',sans-serif;
+}
+html,body{height:100%;}
+body{background:var(--bg);font-family:var(--mono);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+
+/* TITLE BAR */
+#title-bar{background:var(--bg2);border-bottom:1px solid var(--border);padding:6px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.logo{font-family:var(--display);font-size:20px;color:var(--red);letter-spacing:2px;}
+.subtitle{font-size:10px;color:var(--muted);flex:1;}
+.dot{width:10px;height:10px;border-radius:50%;}
+#mode-toggle{display:flex;gap:4px;margin-left:8px;}
+.mode-btn{background:transparent;border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:10px;padding:3px 10px;cursor:pointer;border-radius:2px;transition:all 0.15s;}
+.mode-btn.active{border-color:var(--green);color:var(--green);background:rgba(57,255,20,0.08);}
+
+/* TOOLBAR */
+#toolbar{background:var(--bg3);border-bottom:1px solid var(--border);padding:0;display:flex;flex-shrink:0;flex-direction:column;}
+#toolbar-top{display:flex;gap:5px;padding:5px 12px;align-items:center;flex-wrap:wrap;}
+#toolbar-chaos{display:flex;align-items:stretch;border-top:1px solid var(--border);background:var(--bg2);}
+.tbtn{background:transparent;border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:10px;padding:3px 8px;cursor:pointer;border-radius:3px;transition:all 0.15s;}
+.tbtn:hover{border-color:var(--red);color:var(--red);}
+.tbtn.ok{border-color:var(--green);color:var(--green);}
+.tbtn.ok:hover{background:var(--green);color:#000;}
+.tbtn.mission-btn{border-color:var(--yellow);color:var(--yellow);}
+.tbtn.mission-btn:hover{background:var(--yellow);color:#000;}
+
+/* CHAOS LEVEL BUTTONS */
+.clvl{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:1px;padding:5px 4px;cursor:pointer;border:none;border-right:1px solid var(--border);
+  background:transparent;font-family:var(--mono);transition:background 0.15s;position:relative;
+}
+.clvl:last-child{border-right:none;}
+.clvl .clvl-num{font-family:var(--display);font-size:16px;letter-spacing:1px;line-height:1;}
+.clvl .clvl-pct{font-size:9px;opacity:0.6;}
+.clvl .clvl-label{font-size:8px;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;}
+.clvl.active{position:relative;}
+.clvl.active::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;}
+
+/* Level colors */
+.clvl[data-lvl="0"]{color:#44ff88;}
+.clvl[data-lvl="0"]:hover,.clvl[data-lvl="0"].active{background:rgba(68,255,136,0.08);}
+.clvl[data-lvl="0"].active::after{background:#44ff88;}
+
+.clvl[data-lvl="1"]{color:#aaff44;}
+.clvl[data-lvl="1"]:hover,.clvl[data-lvl="1"].active{background:rgba(170,255,68,0.08);}
+.clvl[data-lvl="1"].active::after{background:#aaff44;}
+
+.clvl[data-lvl="2"]{color:#ffee00;}
+.clvl[data-lvl="2"]:hover,.clvl[data-lvl="2"].active{background:rgba(255,238,0,0.08);}
+.clvl[data-lvl="2"].active::after{background:#ffee00;}
+
+.clvl[data-lvl="3"]{color:#ffaa00;}
+.clvl[data-lvl="3"]:hover,.clvl[data-lvl="3"].active{background:rgba(255,170,0,0.08);}
+.clvl[data-lvl="3"].active::after{background:#ffaa00;}
+
+.clvl[data-lvl="4"]{color:#ff00ff;animation:lvl6pulse 1s infinite alternate;}
+.clvl[data-lvl="4"]:hover,.clvl[data-lvl="4"].active{background:rgba(255,0,255,0.15);}
+.clvl[data-lvl="4"].active::after{background:#ff00ff;}
+@keyframes lvl6pulse{from{color:#ff00ff}to{color:#ff3333}}
+
+/* MAIN */
+#main{display:flex;flex:1;overflow:hidden;min-height:0;}
+
+/* SIDEBAR */
+#sidebar{width:190px;background:var(--bg2);border-right:1px solid var(--border);padding:8px;font-size:11px;flex-shrink:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;}
+.sidebar-title{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px;margin:8px 0 4px;padding-left:2px;}
+.file-item{padding:4px 6px;cursor:pointer;border-radius:2px;color:var(--text);display:flex;align-items:center;gap:6px;user-select:none;}
+.file-item:hover{background:var(--bg3);}
+.file-item.active{color:var(--blue);background:rgba(0,170,255,0.07);}
+.file-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.file-dot.ok{background:var(--green);}
+.file-dot.chaos{background:var(--red);animation:blink 0.5s infinite;}
+.file-dot.warn{background:var(--yellow);}
+.file-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.file-del{color:var(--muted);font-size:13px;line-height:1;opacity:0;}
+.file-item:hover .file-del{opacity:1;}
+.file-del:hover{color:var(--red);}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* MISSION PANEL */
+#mission-panel{background:var(--bg3);border:1px solid var(--yellow);border-radius:3px;padding:8px;margin-top:6px;display:none;}
+#mission-panel.visible{display:block;}
+#mission-num{font-size:9px;color:var(--yellow);margin-bottom:3px;font-family:var(--display);letter-spacing:1px;}
+#mission-title{font-size:11px;color:var(--text);font-weight:700;margin-bottom:5px;}
+#mission-desc{font-size:10px;color:#aaa;line-height:1.5;margin-bottom:6px;}
+#mission-hint{font-size:9px;color:var(--muted);font-style:italic;margin-bottom:8px;}
+#mission-validate-btn{width:100%;background:transparent;border:1px solid var(--yellow);color:var(--yellow);font-family:var(--mono);font-size:10px;padding:4px;cursor:pointer;border-radius:2px;}
+#mission-validate-btn:hover{background:var(--yellow);color:#000;}
+#mission-validate-btn:disabled{opacity:0.4;cursor:not-allowed;}
+#mission-xp-bar-bg{height:3px;background:var(--bg);border-radius:2px;margin-top:6px;overflow:hidden;}
+#mission-xp-bar{height:100%;background:var(--yellow);border-radius:2px;transition:width 0.5s;}
+#mission-xp-label{font-size:9px;color:var(--muted);text-align:right;margin-top:2px;}
+
+/* EDITOR AREA */
+#editor-area{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+#tabs{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;flex-shrink:0;overflow-x:auto;}
+#tabs::-webkit-scrollbar{height:2px;}
+#tabs::-webkit-scrollbar-thumb{background:var(--border);}
+.tab{padding:6px 14px;font-size:11px;cursor:pointer;border-right:1px solid var(--border);color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0;user-select:none;}
+.tab.active{color:var(--text);background:var(--bg);border-top:2px solid var(--red);}
+.tab.modified::after{content:'\25cf';color:var(--yellow);font-size:8px;margin-left:2px;}
+.tab-close{color:var(--muted);font-size:14px;line-height:1;}
+.tab-close:hover{color:var(--red);}
+
+#code-editor{flex:1;position:relative;overflow:hidden;display:flex;min-height:0;}
+#line-nums{background:var(--bg2);border-right:1px solid var(--border);padding:12px 10px;text-align:right;font-size:13px;line-height:1.6;color:var(--muted);min-width:44px;overflow:hidden;flex-shrink:0;user-select:none;white-space:pre;}
+#code-input{flex:1;background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.6;padding:12px 16px;border:none;outline:none;resize:none;tab-size:2;overflow-y:auto;overflow-x:auto;white-space:pre;}
+
+/* CHAOS OVERLAY — covers editor during flash, absorbs clicks silently */
+#chaos-overlay{position:absolute;inset:0;pointer-events:none;z-index:10;opacity:0;background:rgba(255,0,0,0);transition:none;}
+
+/* TERMINAL */
+#terminal-panel{height:185px;background:#000;border-top:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;}
+#terminal-header{background:var(--bg2);padding:4px 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.term-title{color:var(--red);font-size:11px;font-family:var(--display);letter-spacing:1px;}
+#terminal-header span{font-size:11px;color:var(--muted);}
+#terminal-output{flex:1;padding:8px 12px;font-size:12px;line-height:1.7;overflow-y:auto;}
+.t-line{display:flex;gap:8px;}
+.t-prompt{color:var(--green);flex-shrink:0;}
+.t-text{color:var(--text);word-break:break-all;}
+.t-error{color:var(--red);}
+.t-warn{color:var(--yellow);}
+.t-ai{color:var(--blue);font-style:italic;}
+.t-success{color:var(--green);}
+.t-mission{color:var(--yellow);}
+#terminal-input-row{display:flex;align-items:center;padding:4px 12px 8px;gap:6px;flex-shrink:0;}
+#term-prompt-label{color:var(--green);font-size:12px;flex-shrink:0;}
+#terminal-input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:var(--mono);font-size:12px;caret-color:var(--green);}
+
+/* STATUS BAR */
+#status-bar{background:#1e1e1e;border-top:1px solid var(--border);padding:2px 12px;display:flex;gap:16px;font-size:10px;color:var(--muted);flex-shrink:0;align-items:center;}
+#status-chaos-indicator{color:var(--red);font-family:var(--display);letter-spacing:1px;font-size:11px;}
+#status-right{display:flex;gap:16px;margin-left:auto;}
+
+/* MODALS */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:900;display:none;align-items:center;justify-content:center;}
+.modal-bg.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:24px 28px;min-width:320px;max-width:460px;}
+.modal h2{font-family:var(--display);font-size:22px;color:var(--red);margin-bottom:14px;letter-spacing:1px;}
+.modal label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px;margin-top:10px;}
+.modal input,.modal select{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;padding:6px 10px;border-radius:2px;outline:none;}
+.modal input:focus,.modal select:focus{border-color:var(--blue);}
+.modal select option{background:var(--bg2);}
+.modal-actions{display:flex;gap:8px;margin-top:18px;}
+
+/* MISSION SUCCESS */
+#mission-success{position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:990;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+#mission-success.open{display:flex;}
+.ms-title{font-family:var(--display);font-size:60px;color:var(--green);letter-spacing:4px;animation:glow 0.6s infinite alternate;}
+.ms-sub{font-size:13px;color:var(--text);text-align:center;max-width:400px;line-height:1.7;}
+.ms-xp{font-family:var(--display);font-size:26px;color:var(--yellow);}
+.ms-btn{margin-top:8px;background:var(--green);border:none;color:#000;font-family:var(--mono);font-size:12px;font-weight:700;padding:10px 28px;cursor:pointer;border-radius:2px;}
+@keyframes glow{from{text-shadow:0 0 20px #39ff14}to{text-shadow:0 0 60px #39ff14,0 0 100px #39ff14}}
+
+/* ROAST */
+#roast-overlay{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--bg2);border:2px solid var(--red);border-radius:4px;padding:20px 28px;max-width:420px;width:90%;text-align:center;z-index:999;display:none;box-shadow:0 0 40px rgba(255,51,51,0.5);}
+.roast-title{font-family:var(--display);font-size:30px;color:var(--red);margin-bottom:8px;}
+.roast-msg{font-size:13px;color:var(--text);line-height:1.6;}
+#roast-overlay button{margin-top:14px;background:var(--red);border:none;color:#000;font-family:var(--mono);font-size:12px;font-weight:700;padding:6px 20px;cursor:pointer;border-radius:2px;}
+
+/* SCREAMER */
+#screamer{position:fixed;inset:0;z-index:9999;display:none;background:#000;align-items:center;justify-content:center;cursor:pointer;}
+#screamer.open{display:flex;}
+#screamer iframe{width:100vw;height:100vh;border:none;pointer-events:none;}
+@keyframes scream-in{from{transform:scale(0.5)}to{transform:scale(1)}}
+
+/* ANIMATIONS */
+.shake{animation:shake 0.5s ease;}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-8px)}80%{transform:translateX(8px)}}
+</style>
+</head>
+<body>
+
+<div id="title-bar">
+  <div class="logo">CHAOS IDE</div>
+  <div class="subtitle">v6.6.6 — L'IDE qui te déteste</div>
+  <div id="mode-toggle">
+    <button class="mode-btn active" id="btn-free" onclick="setMode('free')">📝 IDE Libre</button>
+    <button class="mode-btn" id="btn-mission" onclick="setMode('mission')">🎯 Missions</button>
+  </div>
+  <div style="display:flex;gap:6px;margin-left:8px;">
+    <div class="dot" style="background:#ff5f56"></div>
+    <div class="dot" style="background:#ffbd2e"></div>
+    <div class="dot" style="background:#27c93f"></div>
+  </div>
+</div>
+
+<div id="toolbar">
+  <div id="toolbar-top">
+    <button class="tbtn ok" onclick="openNewFileModal()">＋ Fichier</button>
+    <button class="tbtn" onclick="runCode()">▶ Run</button>
+    <button class="tbtn" onclick="formatNicely()">✨ Format</button>
+    <button class="tbtn mission-btn" id="validate-toolbar-btn" onclick="validateMission()" style="display:none;">🎯 Valider</button>
+    <span style="margin-left:auto;font-size:10px;color:var(--muted);font-family:var(--display);letter-spacing:1px;" id="chaos-lvl-label">CHAOS LVL 0 — SAFE</span>
+  </div>
+  <div id="toolbar-chaos">
+    <button class="clvl active" data-lvl="0" onclick="setChaosLevel(0)">
+      <span class="clvl-num">0</span>
+      <span class="clvl-pct">4%</span>
+      <span class="clvl-label">safe</span>
+    </button>
+    <button class="clvl" data-lvl="1" onclick="setChaosLevel(1)">
+      <span class="clvl-num">1</span>
+      <span class="clvl-pct">8%</span>
+      <span class="clvl-label">mild</span>
+    </button>
+    <button class="clvl" data-lvl="2" onclick="setChaosLevel(2)">
+      <span class="clvl-num">2</span>
+      <span class="clvl-pct">16%</span>
+      <span class="clvl-label">annoying</span>
+    </button>
+    <button class="clvl" data-lvl="3" onclick="setChaosLevel(3)">
+      <span class="clvl-num">3</span>
+      <span class="clvl-pct">32%</span>
+      <span class="clvl-label">pain</span>
+    </button>
+    <button class="clvl" data-lvl="4" onclick="setChaosLevel(4)">
+      <span class="clvl-num">∞</span>
+      <span class="clvl-pct">100%</span>
+      <span class="clvl-label">☠ god</span>
+    </button>
+  </div>
+</div>
+
+<div id="main">
+  <div id="sidebar">
+    <div class="sidebar-title">Explorateur</div>
+    <div id="file-list"></div>
+
+    <div id="mission-panel">
+      <div id="mission-num">MISSION 1/8</div>
+      <div id="mission-title">—</div>
+      <div id="mission-desc">—</div>
+      <div id="mission-hint">—</div>
+      <button id="mission-validate-btn" onclick="validateMission()">🎯 Valider</button>
+      <div id="mission-xp-bar-bg"><div id="mission-xp-bar" style="width:0%"></div></div>
+      <div id="mission-xp-label">0 XP</div>
+    </div>
+
+    <div class="sidebar-title" style="margin-top:8px;">Infos</div>
+    <div id="sidebar-stats" style="font-size:10px;color:#555;padding:2px 4px;line-height:1.9;"></div>
+  </div>
+
+  <div id="editor-area">
+    <div id="tabs"></div>
+    <div id="code-editor">
+      <div id="chaos-overlay"></div>
+      <div id="line-nums">1</div>
+      <textarea id="code-input" spellcheck="false" oninput="onCodeChange()" onkeydown="handleKey(event)" onkeyup="onKeyUp()"></textarea>
+    </div>
+    <div id="terminal-panel">
+      <div id="terminal-header">
+        <span class="term-title">TERMINAL</span>
+        <span id="term-subtitle">bash</span>
+        <button class="tbtn" style="font-size:9px;padding:2px 6px;margin-left:auto;" onclick="clearTerminal()">clear</button>
+        <button class="tbtn danger" style="font-size:9px;padding:2px 6px;" onclick="openTerminal()">☠ Open</button>
+      </div>
+      <div id="terminal-output">
+        <div class="t-line"><span class="t-prompt">chaos@ide:~$</span><span class="t-text">Bienvenue. Bonne chance.</span></div>
+      </div>
+      <div id="terminal-input-row">
+        <span id="term-prompt-label">chaos@ide:~$</span>
+        <input id="terminal-input" placeholder="commande..." onkeydown="handleTerminalKey(event)"/>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="status-bar">
+  <span id="status-chaos-indicator">🔥 CHAOS</span>
+  <span id="status-msg" style="color:var(--muted);">Mode IDE Libre</span>
+  <div id="status-right">
+    <span id="status-pos">Ln 1, Col 1</span>
+    <span id="status-lang">JavaScript</span>
+    <span id="status-encoding">UTF-8</span>
+  </div>
+</div>
+
+<!-- New file modal -->
+<div class="modal-bg" id="new-file-modal">
+  <div class="modal">
+    <h2>NOUVEAU FICHIER</h2>
+    <label>Nom</label>
+    <input id="new-file-name" placeholder="monFichier" onkeydown="if(event.key==='Enter')createNewFile()"/>
+    <label>Langage</label>
+    <select id="new-file-ext">
+      <option value="js">JavaScript (.js)</option>
+      <option value="php">PHP (.php)</option>
+      <option value="py">Python (.py)</option>
+      <option value="html">HTML (.html)</option>
+      <option value="css">CSS (.css)</option>
+      <option value="ts">TypeScript (.ts)</option>
+      <option value="json">JSON (.json)</option>
+      <option value="md">Markdown (.md)</option>
+      <option value="sql">SQL (.sql)</option>
+      <option value="sh">Bash (.sh)</option>
+    </select>
+    <div class="modal-actions">
+      <button class="tbtn ok" onclick="createNewFile()">✓ Créer</button>
+      <button class="tbtn" onclick="closeNewFileModal()">✗ Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- Mission success -->
+<div id="mission-success">
+  <div class="ms-title">MISSION ACCOMPLIE</div>
+  <div class="ms-sub" id="ms-feedback">...</div>
+  <div class="ms-xp" id="ms-xp">+150 XP</div>
+  <button class="ms-btn" onclick="nextMission()">⟶ Mission suivante</button>
+</div>
+
+<!-- Roast overlay -->
+<div id="roast-overlay">
+  <div class="roast-title">💀 OH NON</div>
+  <div class="roast-msg" id="roast-text">...</div>
+  <button onclick="document.getElementById('roast-overlay').style.display='none'">J'ACCEPTE MA HONTE</button>
+</div>
+
+<!-- Screamer -->
+<div id="screamer">
+  <iframe id="screamer-iframe" src="" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+</div>
+
+<script src="chaosIDE.js"></script>
+</body>
+</html>
